@@ -1,4 +1,6 @@
-# gated-reuse 主路径 + 独立 hash 队列
+# 最终选择器：gated-reuse 主路径 + 独立 hash 队列
+
+**收尾更新（2026-12-01）：** 用户已完成服务器验证及15图×3版×10进程正式评测，450份记录全部通过CPU核验。[冻结结果](../results/final_poster_v1/README.md)与[最终计时口径](final_experiment_protocol.md)为当前入口。以下保留实现与复现说明。
 
 本次在用户上传且已实测的 poster_patch_v1 上增加 `tc_gpu_query_v2 --query-mode hash-queue`。旧版 `reuse-gated`、融合版 `hash-gated` 及六方案评测保留。
 
@@ -27,7 +29,7 @@ cmake --build build --target tc_gpu_edge_baseline tc_gpu_query_v2 -j 4
 python3 tests/check_hash_queue.py ./build/tc_gpu_query_v2
 ```
 
-检查包含76个独立小图oracle、错误输入、精确批次归属、空队列、零查询、部分warp、grid-stride、长表容量边界、碰撞、重复执行及小图baseline绕过。代码按用户要求检查后上传，未执行本地编译/测试；服务器检查是新增CUDA正确性与性能验证，不把历史poster正确性当作新代码已验证。
+检查包含76个独立小图oracle、错误输入、精确批次归属、空队列、零查询、部分warp、grid-stride、长表容量边界、碰撞、重复执行及小图baseline绕过。用户已在服务器报告通过检查；原始性能包保存了450份正式运行的核验结果。本次收尾未重新编译或执行GPU实验。
 
 ## 全14图统一评测
 

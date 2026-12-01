@@ -1,3 +1,5 @@
+> **2026-12-01：本文保留历史阶段。当前代码与海报结果已冻结，不再优化；请以[最终设计](final_design.md)、[最终实验口径](final_experiment_protocol.md)和[冻结结果](../results/final_poster_v1/README.md)为准。
+
 # 实验记录协议（当前口径）
 
 本文取代最初“预热5次、测30次”的草案口径。历史实验按其实际配置记录，不改写历史采样次数。已有结果见 [阶段性结果](experiment_results.md)，汇总CSV与来源见 [results/reported](../results/reported/README.md)。

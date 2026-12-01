@@ -1,3 +1,5 @@
+> **2026-12-01：本文保留历史阶段。当前代码与海报结果已冻结，不再优化；请以[最终设计](final_design.md)、[最终实验口径](final_experiment_protocol.md)和[冻结结果](../results/final_poster_v1/README.md)为准。
+
 > 当前新一轮源码见 [query v2](query_v2.md)：先执行 K 次后协作、成本评分后协作；尚待 GPU 验证。下文保留 v1/早期设计的历史状态。
 
 > 2026-11-23 更新：现已加入自适应查询池 CUDA **实验源码**；尚未在本环境编译或运行 GPU。当前实现和服务器验证步骤见 [query v1](adaptive_query_v1.md)。下文保留早期 CPU 模型/计划的历史状态，不代表新 GPU 结果。

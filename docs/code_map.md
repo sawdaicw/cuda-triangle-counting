@@ -1,79 +1,55 @@
-# 代码导航与保留理由
+# 代码导航（最终冻结版）
 
-| 路径 | 用途 |
+最后整理：2026-12-01。最终入口是 `tc_gpu_query_v2 --query-mode hash-queue`。本轮只整理文档与证据，不改动已测计算源码。
+
+## 建议阅读顺序
+
+1. `src/common/preprocess.hpp/.cpp`、`graph.hpp`：输入、清洗、映射、定向与向前CSR。
+2. `src/common/edge_binary.hpp`：一条边如何转化为短表查询。
+3. `src/cuda/edge_baseline.cu`：共享runner；CLI、内存、内核启动、CUB归约、计时和核验。
+4. `src/cuda/query_v2_kernels.cuh`：`query_v2_pool` → `query_v2_reuse` → `count_query_v2` Mode9 → `count_queued_hash_batches`。
+5. `scripts/benchmark_poster.py`、`benchmark_hash_queue.py`：统一独立进程编排、最后三版对照。
+6. [冻结结果](../results/final_poster_v1/README.md)与[计时协议](final_experiment_protocol.md)。
+
+## 海报版本与代码对应
+
+| 海报名称 | 可执行文件/参数 | 核心差别 | 定位 |
+|---|---|---|---|
+| 边并行基线 | `tc_gpu_edge_baseline` | 每条边一个线程，独立二分，grid-stride | 同GPU基线 |
+| 长短任务分流 | `tc_gpu_split --threshold 33` | 查询数>32的边入重队列，每边一个warp | 探索 |
+| 查询均分 | `tc_gpu_query_v2 --query-mode pool` | warp取32条边，前缀索引分配查询 | 探索 |
+| 查询复用 | `--query-mode reuse` | 实际长表相同则共享其范围，否则查询均分 | 探索 |
+| 哈希查询 | `--query-mode hash` | 共同目标且16≤b≤512、Q≥2b时合作建表 | 早期探索；有二分回退 |
+| 自适应查询复用 | `--query-mode reuse-gated --small 8 --bypass-edges 262144` | 图级和短批次绕过，其余查询复用 | 最终同轮对照 |
+| 融合哈希 | `--query-mode hash-gated --small 8 --bypass-edges 262144` | 同一kernel中选择二分或严格哈希，预留哈希共享内存 | 探索 |
+| **最终选择器** | `--query-mode hash-queue --small 8 --bypass-edges 262144` | 普通路径不预留大表，严格哈希批次交独立consumer | **冻结方案** |
+
+未写可执行文件名的参数均属于 `tc_gpu_query_v2`。所有性能对照还需统一预处理、blocks、warmup与repeat，见README命令。每边一个warp的 `tc_gpu_warp` 及GPU单线程 `tc_gpu_serial` 保留用于早期对照，不是最终选择器。
+
+## 文件职责
+
+| 路径 | 职责 |
 |---|---|
-| `src/common/graph.hpp` | Graph/CSR、原版读图、CPU双指针参考 |
-| `src/common/preprocess.*` | legacy/fast/OpenMP解析、编号映射、排序去重；共享预处理入口 |
-| `src/common/edge_binary.hpp` | GPU/CPU可共用二分交集、定向边源点元数据 |
-| `src/common/query_v2_policy.hpp` | v2 两路径成本模型、共用单查询二分 |
-| `src/cuda/query_v2_kernels.cuh` | 编译期独立模式、前缀执行/剩余协作、成本评分 |
-| `scripts/benchmark_query_gate.py` | 固定K、扫描R的门控对照，分开汇总首次与额外GPU重复 |
-| `results/query_pilot_20261123/` | 今日两轮用户汇总日志、表格及复算，不含逐次原始样本 |
-| `scripts/benchmark_query_v2.py` | 两条主路线独立进程探索；可选基础对照 |
-| `src/common/query_policy.hpp` | host/device 共用整数评分与门控，默认参数未校准 |
-| `src/cuda/query_kernels.cuh` | 虚拟查询池、快速路径、自适应批内调度与可选诊断 |
-| `scripts/benchmark_query.py` | 固定参数、相同网格的四模式完整进程对照 |
-| `src/common/warp_tasks.hpp` | 短表长度、lane不重叠查询切片 |
-| `src/common/profile_json.hpp` | 可选预处理诊断JSON |
-| `src/cpu/serial.cpp` | CPU串行计数入口；预处理可并行 |
-| `src/cuda/serial.cu` | GPU单线程验证；与主要并行性能结果分开 |
-| `src/cuda/edge_baseline.cu` | edge/warp/split/query-v1/query-v2共用CLI、分配、传输、归约与计时runner |
-| `src/cuda/warp_kernels.cuh` | 固定warp及轻边计算/重边入队kernel |
-| `scripts/prepare_benchmark.py` | 数据清单下载、解压、确定性合成 |
-| `scripts/benchmark_preprocess.py` | 预处理消融、线程扫描、完整预处理对照 |
-| `scripts/benchmark_scheduling.py` | 调度对照，独立进程、逐次记录 |
-| `scripts/explore_queries.py` | 查询池CPU映射与理想化轮数分析，非CUDA程序 |
-| `python/reference.py` | Python参考与独立小图三元组枚举 |
-| `tests/` | 小图、非法输入、CSR一致性、任务覆盖、GPU入口验证 |
-| `results/reported/` | 历史A800聚合记录，不伪造逐次样本 |
-| `results/a100_v1/` | A100原始包、重算统计、图及复现脚本 |
-| `results/query_exploration_v1/` | CPU模型结果，非GPU评测 |
-| `paper/` | LaTeX正文与从CSV生成的表格 |
+| `src/common/graph.hpp` | Graph/CSR、legacy预处理与CPU双指针参考 |
+| `src/common/preprocess.*` | fast/OpenMP解析、并行映射、排序去重及共享入口 |
+| `src/common/edge_binary.hpp` | 二分交集与定向边源点数组 |
+| `src/common/query_v2_policy.hpp` | 单查询二分及早期评分结构 |
+| `src/cuda/query_v2_kernels.cuh` | 查询均分、范围复用、融合哈希、独立哈希队列 |
+| `src/cuda/edge_baseline.cu` | edge/warp/split/query-v1/query-v2/global共用runner |
+| `src/cuda/warp_kernels.cuh` | 每边一个warp、长短边分流 |
+| `src/cpu/serial.cpp`、`src/cuda/serial.cu` | 串行参考；预处理可选择OpenMP |
+| `scripts/prepare_benchmark.py` | 下载、解压、确定性合成与数据路径清单 |
+| `scripts/benchmark_preprocess.py` | 历史预处理消融和线程扫描 |
+| `scripts/benchmark_poster.py` | 六版本统一探索编排、样本校验与统计 |
+| `scripts/benchmark_hash_queue.py` | 最后三版本编排，默认14core，15图需显式加入Orkut |
+| `scripts/hash_queue_diagnostics.py` | 正式样本外的队列与资源诊断 |
+| `tests/check_hash_queue.py` | GPU小图oracle、路由、空队列、碰撞与绕过检查 |
+| `python/reference.py`、`tests/` | 独立小图参考、CSR等价性及各方案检查 |
+| `results/final_poster_v1/` | 正式冻结证据、复算脚本、论文用CSV/LaTeX表 |
+| `paper/` | 更新后的LaTeX初稿与写作提纲 |
 
-## 本轮清理
+## 保留但不作为最终路线的内容
 
-保留全部当前计数入口、预处理模式及测试：它们分别承担正确性参考、性能基线或消融对照，尚不能视作无用代码。`graph.hpp`的原始预处理也是legacy模式和CSR一致性检查的参考，不删除。
+`query_kernels.cuh`/`tc_gpu_query`、v2的budget/score/gated、`global_query_kernels.cuh`、`schedule_*.cu/.cuh`及生成训练集/拟合脚本属于历史探索。它们不参与最终选择器，不需要再标定模型，也不应当被当作最终结果来源。
 
-删除未被代码读取的`configs/experiments.json`早期模板（G0/G1/G2、预热5次/重复30次）与空`results/raw/template.csv`。真实配置由CLI、实验metadata和原始JSON记录，避免模板被误当执行参数。
-
-早期研究计划移到`docs/archive/initial_research_plan.md`；当前路线在`docs/research_plan.md`。README去掉重复的阶段更新，输入/算法详解保留到`docs/input_and_algorithm.md`。清理未修改已测GPU计算代码。
-
-
-## 2026-11-26：统一研究实验与全局查询
-
-- `src/common/global_queries.hpp`：CPU/GPU 共用查询所属边定位与连续查询段执行，可独立验证查询覆盖。
-- `src/cuda/global_query_kernels.cuh`：短表查询数、CUB 前缀扫描、查询段分配与块内归约；由 shared runner 的 mode 5 调用。
-- `scripts/run_research.py`：K/R/B/M 扫描、固定参数真实图评测与压力测试，失败保留记录并停止。
-- `scripts/make_scale_graphs.py`：开发图嵌套顶点诱导子图，辅助小图阈值探索。
-- `scripts/plot_research.py`：精确 CSV、PNG/PDF 参数曲线、固定方法加速比与阶段均值。
-- `configs/research_freeze.example.json`：参数冻结模板，不代表已经选出的最优参数。
-- `tests/test_global_queries.cpp` / `tests/check_global_queries.py`：前者 host 独立穷举/查询覆盖，后者服务器 GPU 编译后运行。
-- `tests/test_research_workflow.py`：假设备测试执行协议、冻结检查、错误保存与绘图；其数据不属于性能结果。
-
-完整使用顺序见 [实验指南](research_experiments.md)。
-
-
-## 自动调度原型
-
-- `src/common/schedule_policy.hpp`：段划分/尾段合并、查询代理成本门控、特征归约结构、便宜抽样、模型读取与保守选择。
-- `src/cuda/schedule_kernels.cuh`：GPU特征、64桶重排、普通边计数、带容量回退的段队列。
-- `src/cuda/schedule_runner.cu`：标定/自动执行两个入口共用的预处理、资源和计时逻辑。
-- `scripts/generate_schedule_training.py`：36基础图与可选编号变体，按基础图分组划分。
-- `scripts/schedule_experiments.py`：标定/冻结评测，保存命令、哈希、状态与原始结果。
-- `scripts/fit_schedule_model.py`：小型非负成本模型、验证选择器、导出参数及诊断CSV/图。
-- `scripts/summarize_schedule.py`：完整成本与选择阶段成本的regret、退化和加速比。
-- `tests/test_schedule_policy.cpp`：段覆盖、容量溢出、独立穷举核对与选择逻辑。
-- `tests/check_schedule.py`：服务器上三候选及自动分支的GPU验证。
-- `tests/test_schedule_cuda_syntax.py`：去掉launch语法后的host C++语义检查，**不是nvcc/device编译**。
-
-运行顺序与限制见 [自动调度指南](automatic_scheduling.md)。
-
-
-## 2026-11-28：独立hash批次队列
-
-- `src/cuda/query_v2_kernels.cuh`：Mode9 producer，借助原reuse共同目标检查在计数前延期符合hash条件的批次；独立`count_queued_hash_batches`消费队列。旧Mode7/8保留。
-- `src/cuda/edge_baseline.cu`：hash-queue缓冲、两阶段计时与归约、小图绕过和CUDA资源属性。
-- `scripts/benchmark_hash_queue.py`：默认三版全14图；正式计时后独立诊断。
-- `scripts/hash_queue_diagnostics.py`：实际入队/查询量、资源与阶段时间，不与主样本混合。
-- `tests/check_hash_queue.py`：服务器oracle、路由、空队列、碰撞、容量及绕过检查。
-- `results/poster_v1_20261126`：此前用户回传840次统一评测，勿与新版本混用。
+保留旧代码和文档有助于复现实验，不为缩短目录删除对照。早期设计中的“待验证”“下一阶段”仅描述当时状态，以本页和[最终设计](final_design.md)为当前入口。

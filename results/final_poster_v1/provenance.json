@@ -1,0 +1,43 @@
+{
+  "frozen_on": "2026-12-01",
+  "experiment_round": "hash_queue_15graphs_v1",
+  "archive_sha256": "3618ca5b26ea1537c847cc301a61a5b87568330caeab27f3621b7947ab3f355b",
+  "algorithm_reference_commit": "c68a06f4bdf096d927ed201d3ef1aa398af14d35",
+  "source_sha256": {
+    "src/common/edge_binary.hpp": "d6d650148009a542b7ffe692db221c179a8e0b06a014cb05f301ef48ecb2f08e",
+    "src/common/global_queries.hpp": "6b75513e2aaf24143263009d8ebc0c313f8d0f16f77d884df0f7d6eed43b2431",
+    "src/common/graph.hpp": "806fb2b909db334a7935099e34f24b190c3f4203b00206910cb98ed553887634",
+    "src/common/preprocess.cpp": "4a176299a3f6eb4aaab82fd33aa3caf68864c770d91f3278712945230c3598ac",
+    "src/common/preprocess.hpp": "955ca67b20e7ed36a1aa73032a7d07492567b9e682fb9d94fa26f4bd03574a23",
+    "src/common/profile_json.hpp": "367d717b51a73a793fc83fb5f93b6b49d8dabd62e7c474806a1aaef9f74965fe",
+    "src/common/query_policy.hpp": "2e5c0ed116552d5334ed509e84c9cd6e3192825e661226aaf861a928857e3ddc",
+    "src/common/query_v2_policy.hpp": "f94c48e6a9a99358d6ef0a3719cb698585a390642037381b24f3e4077f8b0508",
+    "src/common/schedule_policy.hpp": "a1e77ad3fa12aa2d5d9f2d1f02ba4c2cf85c96d17ddd4bbd1e8a22a3f457e5d7",
+    "src/common/warp_tasks.hpp": "46d7c6b511888a530b4e756773ac737bb8c0150a3bdd255316c1405c51c4d810",
+    "src/cuda/README.md": "e4dc1e6903c490971347cf82a0f51ba35ccb5458fed41c51955f7a1232191122",
+    "src/cuda/edge_baseline.cu": "78dc2f98ee9ef77122ea355dd269e42474fa98d39f74fbbb3527051d5f02ee15",
+    "src/cuda/global_query_kernels.cuh": "107dad2fdf296ed655be90dcf0fac93961b0b7f84115776f8b50e46b52b9af6b",
+    "src/cuda/query_kernels.cuh": "8bd8e43b868c255277d3a69c62470b0345fccc5111a96cdda3a2d29f9e9d5174",
+    "src/cuda/query_v2_kernels.cuh": "c66e7c5a5da5bdbb27da6b5b7c63e5ea71287723e5867c00724b9262ddafeafe",
+    "src/cuda/schedule_kernels.cuh": "b6b2eb36af5d498ff9be9b77beaf214b78a36997e05a8d9a3c707a8ba47e9eae",
+    "src/cuda/schedule_runner.cu": "313f55088576e1bf123d3d54f9af8a1edd4a44635dd7c3f6e21477f19b51b11e",
+    "src/cuda/serial.cu": "04a80630382e02a8e8b02c85c9831e464582710aa7ff86242e3851c15e63714b",
+    "src/cuda/warp_kernels.cuh": "8e052c9f853ca4ec817cd27910501e93cc19efbdb9d60a24b489ab5f5b7dcdf2",
+    "CMakeLists.txt": "9b2202178399529f05af1831b31efa8142e1c9ef62ea4f18d2161e96b1f53784",
+    "scripts/benchmark_poster.py": "6230b92c1564b6101b790e4336703d8e8494b8ef29f5ec99a937595b30a7c994"
+  },
+  "original_archive_source_commit": null,
+  "verified_processes": 450,
+  "timed_gpu_samples": 13500,
+  "formal_gpu_metric": "median across 10 processes of per-process median of 30 CUDA-event samples",
+  "historical_rounds": {
+    "early_hash": "3-process medians preserved as aggregates; not final-round raw samples",
+    "six_schedule": "10-process prior poster experiment",
+    "final_three": "10-process final archive"
+  },
+  "limitations": [
+    "same-CSR CPU counter does not independently validate preprocessing",
+    "Orkut diagnostics incomplete; formal samples complete",
+    "fixed empirical thresholds; no independent holdout or cross-GPU evidence"
+  ]
+}

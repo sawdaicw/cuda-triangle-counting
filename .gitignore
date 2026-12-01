@@ -28,3 +28,6 @@ results/a100_v1/work/
 
 # Locally calibrated GPU-bound models
 configs/local-schedule*/
+
+# Frozen poster evidence
+!results/final_poster_v1/raw/hash_queue_15graphs_results.tar.gz
